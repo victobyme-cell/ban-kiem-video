@@ -1,0 +1,6 @@
+{
+  "name": "Bàn kiểm video trước khi nộp",
+  "description": "Công cụ tĩnh chạy hoàn toàn trên trình duyệt giúp kiểm tra thông số kỹ thuật, khung hình và danh sách tự rà soát video quảng cáo Bánh Giò Bà Thủy trước khi nộp cho chủ quán.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

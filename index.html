@@ -1,0 +1,2630 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bàn kiểm video trước khi nộp</title>
+    <meta
+      name="description"
+      content="Công cụ tĩnh chạy hoàn toàn trên trình duyệt giúp kiểm tra thông số kỹ thuật, khung hình và danh sách tự rà soát video quảng cáo Bánh Giò Bà Thủy trước khi nộp cho chủ quán."
+    />
+    <meta property="og:title" content="Bàn kiểm video trước khi nộp" />
+    <meta
+      property="og:description"
+      content="Kiểm tra nhanh thông số video, khung hình đầu/giữa và danh sách tự rà soát trước khi gửi cho chủ quán Bánh Giò Bà Thủy."
+    />
+    <meta property="og:type" content="website" />
+    <style>
+      :root {
+        --bg: #f6f6f3;
+        --surface: #ffffff;
+        --surface-muted: #f0f0eb;
+        --border: #dfdfd8;
+        --border-strong: #c8c8be;
+        --ink: #171717;
+        --ink-secondary: #4b4b47;
+        --ink-muted: #6b6b64;
+        --accent: #166534;
+        --accent-hover: #14532d;
+        --accent-soft: #eef7f1;
+        --pass-bg: #ecfdf3;
+        --pass-border: #86efac;
+        --pass-ink: #14532d;
+        --pass-strong: #15803d;
+        --fail-bg: #fef2f2;
+        --fail-border: #fca5a5;
+        --fail-ink: #7f1d1d;
+        --fail-strong: #b91c1c;
+        --wait-bg: #f1f1ec;
+        --wait-border: #d5d5cc;
+        --wait-ink: #3f3f3a;
+        --radius-lg: 14px;
+        --radius-md: 10px;
+        --radius-sm: 7px;
+        --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Helvetica Neue", Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+          "Liberation Mono", monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: light;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink);
+        background: var(--bg);
+        min-height: 100vh;
+      }
+
+      /* Focus ring */
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Header */
+      .topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .topbar-inner {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 14px 20px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .brand-meta {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink-muted);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .brand-sep {
+        display: none;
+      }
+
+      @media (min-width: 640px) {
+        .brand-meta {
+          flex-direction: row;
+          align-items: center;
+          gap: 8px;
+        }
+        .brand-sep {
+          display: inline;
+        }
+      }
+
+      /* Main responsive bench layout:
+         Mobile (<960px): single column in strict workflow order 1 -> 2 -> 3 -> 4
+         Desktop (>=960px): two independent tight columns [1+4 | 2+3] with zero void */
+      .bench {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 16px 16px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .col-left,
+      .col-right {
+        display: contents;
+      }
+
+      .zone-picker {
+        order: 1;
+      }
+      .zone-auto {
+        order: 2;
+      }
+      .zone-manual {
+        order: 3;
+      }
+      .zone-verdict {
+        order: 4;
+      }
+
+      @media (min-width: 960px) {
+        .bench {
+          padding: 24px 20px 40px;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+          gap: 24px;
+          align-items: start;
+        }
+
+        .col-left,
+        .col-right {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+          min-width: 0;
+        }
+
+        .zone-picker,
+        .zone-auto,
+        .zone-manual,
+        .zone-verdict {
+          order: initial;
+        }
+      }
+
+      /* Surface panels (single-elevation depth, hairline border) */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .panel-meta {
+        font-size: 13px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      /* Section 1: Big tap area with transparent file input covering 100% */
+      .tap-zone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        min-height: 152px;
+        padding: 24px 20px;
+        border: 2px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface-muted);
+        transition: border-color 160ms ease, background-color 160ms ease;
+        user-select: none;
+      }
+
+      .tap-zone:hover,
+      .tap-zone.is-dragover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .tap-zone:has(.tap-file-input:focus-visible) {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-color: var(--accent);
+      }
+
+      .tap-file-input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 2;
+        margin: 0;
+        padding: 0;
+      }
+
+      .tap-icon {
+        width: 34px;
+        height: 34px;
+        color: var(--accent);
+        margin-bottom: 10px;
+        pointer-events: none;
+      }
+
+      .tap-heading {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink);
+        pointer-events: none;
+      }
+
+      .tap-sub {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--ink-secondary);
+        pointer-events: none;
+      }
+
+      /* Fixed status line directly under tap area */
+      .status-line {
+        margin: 10px 0 0;
+        min-height: 24px;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-muted);
+        font-size: 13px;
+        line-height: 1.4;
+        color: var(--ink-secondary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-wrap: anywhere;
+      }
+
+      .status-line[data-tone="loading"] {
+        color: var(--ink);
+      }
+
+      .status-line[data-tone="ok"] {
+        background: var(--accent-soft);
+        color: var(--pass-ink);
+      }
+
+      .status-line[data-tone="error"] {
+        background: var(--fail-bg);
+        color: var(--fail-ink);
+      }
+
+      /* Video specs summary grid */
+      .specs-section {
+        margin-top: 18px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+      }
+
+      .specs-empty {
+        margin: 0;
+        font-size: 14px;
+        color: var(--ink-muted);
+      }
+
+      .specs-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+      }
+
+      @media (min-width: 520px) {
+        .specs-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .spec-item {
+        min-width: 0;
+      }
+
+      .spec-label {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-bottom: 2px;
+      }
+
+      .spec-value {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Thumbnails */
+      .thumbs-grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .thumb-figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .thumb-trigger {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 9 / 12;
+        max-height: 260px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: #141413;
+        padding: 0;
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .thumb-trigger:hover {
+        border-color: var(--accent);
+      }
+
+      .thumb-trigger img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .thumb-caption {
+        font-size: 12px;
+        color: var(--ink-secondary);
+        font-variant-numeric: tabular-nums;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        white-space: nowrap;
+      }
+
+      .thumb-zoom-hint {
+        color: var(--ink-muted);
+        display: none;
+      }
+
+      @media (min-width: 480px) {
+        .thumb-zoom-hint {
+          display: inline;
+        }
+      }
+
+      .thumbs-note {
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      /* Optional local playback preview */
+      .preview-disclosure {
+        margin-top: 14px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+
+      .preview-disclosure summary {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--accent);
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+      }
+
+      .preview-disclosure summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .preview-player {
+        width: 100%;
+        max-height: 320px;
+        margin-top: 10px;
+        border-radius: var(--radius-md);
+        background: #141413;
+        display: block;
+      }
+
+      /* Buttons */
+      .btn-text {
+        appearance: none;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 14px;
+        min-height: 40px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+
+      .btn-text:hover {
+        background: var(--surface-muted);
+        border-color: var(--border-strong);
+      }
+
+      .btn-primary {
+        appearance: none;
+        background: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius-md);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        padding: 12px 20px;
+        min-height: 48px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: background-color 150ms ease, transform 120ms ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:active:not(:disabled) {
+        transform: scale(0.99);
+      }
+
+      .btn-primary:disabled {
+        background: var(--border-strong);
+        border-color: var(--border-strong);
+        color: #ffffff;
+        cursor: not-allowed;
+      }
+
+      /* Automatic checks list */
+      .check-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .check-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .check-row:last-child {
+        border-bottom: none;
+        padding-bottom: 2px;
+      }
+
+      .check-row:first-child {
+        padding-top: 2px;
+      }
+
+      .check-main {
+        min-width: 0;
+      }
+
+      .check-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .check-rule {
+        font-size: 13px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .check-right {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-shrink: 0;
+        text-align: right;
+      }
+
+      .check-actual {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-secondary);
+        white-space: nowrap;
+      }
+
+      .check-state {
+        font-size: 13px;
+        font-weight: 700;
+        min-width: 60px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      @media (min-width: 520px) {
+        .check-right {
+          gap: 10px;
+        }
+        .check-actual {
+          font-size: 13px;
+        }
+        .check-state {
+          min-width: 66px;
+        }
+      }
+
+      .check-state[data-state="pass"] {
+        color: var(--pass-strong);
+      }
+
+      .check-state[data-state="fail"] {
+        color: var(--fail-strong);
+      }
+
+      .check-state[data-state="waiting"] {
+        color: var(--ink-muted);
+        font-weight: 500;
+      }
+
+      /* Rules editor */
+      .rules-editor {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+
+      .rules-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+      }
+
+      .field input[type="number"],
+      .field select,
+      .field textarea {
+        width: 100%;
+        min-height: 42px;
+        padding: 8px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .field textarea {
+        min-height: 68px;
+        resize: vertical;
+        line-height: 1.45;
+      }
+
+      .field-inline-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .field-inline-check input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--accent);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .rules-actions {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .rules-note {
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      /* Visual self-check list */
+      .complaint-box {
+        margin-bottom: 14px;
+      }
+
+      .manual-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .manual-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 8px;
+        margin: 0 -8px;
+        min-height: 52px;
+        border-bottom: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+
+      .manual-item:last-child {
+        border-bottom: none;
+      }
+
+      .manual-item:hover {
+        background: var(--surface-muted);
+      }
+
+      .manual-item input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        margin: 2px 0 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .manual-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .manual-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        line-height: 1.35;
+      }
+
+      .manual-item:has(input:checked) .manual-title {
+        color: var(--pass-ink);
+      }
+
+      .manual-hint {
+        font-size: 13px;
+        color: var(--ink-muted);
+        overflow-wrap: anywhere;
+      }
+
+      .manual-complaint-quote {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      /* Big Verdict Card */
+      .verdict-panel {
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--wait-border);
+        background: var(--wait-bg);
+        color: var(--wait-ink);
+        padding: 20px;
+        transition: background-color 180ms ease, border-color 180ms ease;
+      }
+
+      .verdict-panel[data-verdict="pass"] {
+        background: var(--pass-bg);
+        border-color: var(--pass-border);
+        color: var(--pass-ink);
+      }
+
+      .verdict-panel[data-verdict="fail"] {
+        background: var(--fail-bg);
+        border-color: var(--fail-border);
+        color: var(--fail-ink);
+      }
+
+      .verdict-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .verdict-icon {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+      }
+
+      .verdict-panel[data-verdict="pass"] .verdict-icon {
+        color: var(--pass-strong);
+      }
+
+      .verdict-panel[data-verdict="fail"] .verdict-icon {
+        color: var(--fail-strong);
+      }
+
+      .verdict-label {
+        margin: 0;
+        font-size: clamp(24px, 4vw, 32px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      .verdict-panel[data-verdict="pass"] .verdict-label {
+        color: var(--pass-strong);
+      }
+
+      .verdict-panel[data-verdict="fail"] .verdict-label {
+        color: var(--fail-strong);
+      }
+
+      .verdict-sub {
+        margin: 6px 0 0;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .reasons-list {
+        margin: 12px 0 0;
+        padding-left: 18px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .reasons-list li + li {
+        margin-top: 4px;
+      }
+
+      .copy-section {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .copy-preview {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: var(--radius-sm);
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.45;
+        word-break: break-word;
+      }
+
+      .copy-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .copy-actions .btn-primary {
+        width: 100%;
+      }
+
+      @media (min-width: 520px) {
+        .copy-actions .btn-primary {
+          width: auto;
+        }
+      }
+
+      .copy-feedback {
+        font-size: 13px;
+        font-weight: 600;
+        min-height: 20px;
+      }
+
+      /* Zoom dialog */
+      dialog.zoom-dialog {
+        max-width: min(92vw, 720px);
+        max-height: 90vh;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        color: var(--ink);
+      }
+
+      dialog.zoom-dialog::backdrop {
+        background: rgba(15, 15, 14, 0.72);
+      }
+
+      .zoom-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .zoom-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .zoom-img {
+        display: block;
+        max-width: 100%;
+        max-height: 74vh;
+        margin: 0 auto;
+        border-radius: var(--radius-sm);
+        background: #141413;
+        object-fit: contain;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <h1 class="brand-title">Bàn kiểm video trước khi nộp</h1>
+        <p class="brand-meta">
+          <span>Bánh Giò Bà Thủy</span>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span>Chạy hoàn toàn trên trình duyệt, không tải video lên đâu</span>
+        </p>
+      </div>
+    </header>
+
+    <main class="bench">
+      <div class="col-left">
+      <!-- (1) Big tap area + fixed status line + metadata & thumbnails -->
+      <section class="panel zone-picker" aria-labelledby="heading-picker">
+        <div class="panel-header">
+          <h2 id="heading-picker" class="panel-title">1. Chọn tệp video</h2>
+          <span class="panel-meta" id="file-badge">Chưa chọn tệp</span>
+        </div>
+
+        <div class="tap-zone" id="tap-zone">
+          <input
+            type="file"
+            id="video-input"
+            class="tap-file-input"
+            accept="video/*,.mp4,.mov,.webm,.m4v,.mkv"
+            aria-label="Chọn tệp video để kiểm tra"
+          />
+          <svg
+            class="tap-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+            <path d="m10 9 5 3-5 3V9Z"></path>
+          </svg>
+          <p class="tap-heading" id="tap-heading">Chạm để chọn video hoặc kéo thả vào đây</p>
+          <p class="tap-sub">Hỗ trợ MP4, MOV, WebM · Video chỉ đọc tạm trong bộ nhớ trình duyệt</p>
+        </div>
+
+        <p
+          class="status-line"
+          id="status-line"
+          data-tone="idle"
+          role="status"
+          aria-live="polite"
+        >
+          Chưa chọn video. Chọn một tệp để đọc thông số và chụp khung hình đầu / giữa.
+        </p>
+
+        <div class="specs-section" aria-live="polite">
+          <p class="specs-empty" id="specs-empty">
+            Thông số video (thời lượng, độ phân giải, tỷ lệ, dung lượng, âm thanh) và 2 khung hình
+            chụp mẫu sẽ hiện ngay tại đây sau khi bạn chọn tệp.
+          </p>
+
+          <div id="specs-content" class="hidden">
+            <div class="specs-grid">
+              <div class="spec-item">
+                <span class="spec-label">Thời lượng</span>
+                <span class="spec-value" id="meta-duration">—</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">Độ phân giải</span>
+                <span class="spec-value" id="meta-resolution">—</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">Tỷ lệ khung hình</span>
+                <span class="spec-value" id="meta-aspect">—</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">Dung lượng</span>
+                <span class="spec-value" id="meta-size">—</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">Âm thanh</span>
+                <span class="spec-value" id="meta-audio">—</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-label">Tên tệp</span>
+                <span class="spec-value" id="meta-filename" title="">—</span>
+              </div>
+            </div>
+
+            <div class="thumbs-grid">
+              <figure class="thumb-figure">
+                <button
+                  type="button"
+                  class="thumb-trigger"
+                  id="thumb-first-btn"
+                  aria-label="Phóng to khung hình đầu"
+                >
+                  <img id="thumb-first-img" alt="Khung hình đầu của video" />
+                </button>
+                <figcaption class="thumb-caption">
+                  <span id="thumb-first-label">Khung đầu · 0:00</span>
+                  <span class="thumb-zoom-hint">Phóng to</span>
+                </figcaption>
+              </figure>
+
+              <figure class="thumb-figure">
+                <button
+                  type="button"
+                  class="thumb-trigger"
+                  id="thumb-mid-btn"
+                  aria-label="Phóng to khung hình giữa"
+                >
+                  <img id="thumb-mid-img" alt="Khung hình giữa của video" />
+                </button>
+                <figcaption class="thumb-caption">
+                  <span id="thumb-mid-label">Khung giữa · 0:00</span>
+                  <span class="thumb-zoom-hint">Phóng to</span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <p class="thumbs-note">Chạm vào khung hình để xem phóng to kiểm tra chữ và phụ đề.</p>
+
+            <details class="preview-disclosure" id="preview-disclosure">
+              <summary>Xem phát thử video (để nghe âm thanh và kiểm tra phụ đề)</summary>
+              <video
+                id="preview-video"
+                class="preview-player"
+                controls
+                playsinline
+                preload="metadata"
+              ></video>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- (4) Big result + Copy one-line report -->
+      <section
+        class="verdict-panel zone-verdict"
+        id="verdict-panel"
+        data-verdict="waiting"
+        aria-labelledby="verdict-label"
+        aria-live="polite"
+      >
+        <div class="verdict-head">
+          <svg
+            class="verdict-icon"
+            id="verdict-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+          <h2 class="verdict-label" id="verdict-label">CHỜ CHỌN VIDEO</h2>
+        </div>
+
+        <p class="verdict-sub" id="verdict-sub">
+          Chọn tệp video ở mục 1 và tick đủ 5 mục tự rà soát ở mục 3 để ra kết quả cuối cùng.
+        </p>
+
+        <ul class="reasons-list hidden" id="verdict-reasons"></ul>
+
+        <div class="copy-section">
+          <div class="copy-preview" id="copy-preview" tabindex="0" aria-label="Dòng kết quả kiểm video">
+            KIỂM VIDEO · (chưa chọn tệp)
+          </div>
+          <div class="copy-actions">
+            <button type="button" class="btn-primary" id="copy-btn" disabled>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Chép kết quả</span>
+            </button>
+            <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <div class="col-right">
+      <!-- (2) Automatic checks with editable rules saved in localStorage -->
+      <section class="panel zone-auto" aria-labelledby="heading-auto">
+        <div class="panel-header">
+          <h2 id="heading-auto" class="panel-title">2. Kiểm tra tự động</h2>
+          <button
+            type="button"
+            class="btn-text"
+            id="toggle-rules-btn"
+            aria-expanded="false"
+            aria-controls="rules-editor"
+          >
+            Sửa quy chuẩn
+          </button>
+        </div>
+
+        <ul class="check-list" id="auto-check-list"></ul>
+
+        <div class="rules-editor hidden" id="rules-editor">
+          <div class="rules-grid">
+            <div class="field">
+              <label for="rule-aspect">Tỷ lệ khung hình</label>
+              <select id="rule-aspect">
+                <option value="9:16">9:16 (dọc)</option>
+                <option value="4:5">4:5 (dọc)</option>
+                <option value="3:4">3:4 (dọc)</option>
+                <option value="1:1">1:1 (vuông)</option>
+                <option value="16:9">16:9 (ngang)</option>
+                <option value="any">Không giới hạn</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rule-max-size">Dung lượng dưới (MB)</label>
+              <input type="number" id="rule-max-size" min="1" max="5000" step="1" />
+            </div>
+
+            <div class="field">
+              <label for="rule-min-width">Chiều rộng tối thiểu (px)</label>
+              <input type="number" id="rule-min-width" min="1" max="7680" step="1" />
+            </div>
+
+            <div class="field">
+              <label for="rule-min-height">Chiều cao tối thiểu (px)</label>
+              <input type="number" id="rule-min-height" min="1" max="7680" step="1" />
+            </div>
+
+            <div class="field">
+              <label for="rule-min-duration">Thời lượng từ (giây)</label>
+              <input type="number" id="rule-min-duration" min="0" max="3600" step="1" />
+            </div>
+
+            <div class="field">
+              <label for="rule-max-duration">Thời lượng đến (giây)</label>
+              <input type="number" id="rule-max-duration" min="1" max="3600" step="1" />
+            </div>
+
+            <div class="field field-full">
+              <label class="field-inline-check">
+                <input type="checkbox" id="rule-require-audio" />
+                <span>Bắt buộc video phải có âm thanh</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="rules-actions">
+            <span class="rules-note">Quy chuẩn tự động lưu trên trình duyệt này.</span>
+            <button type="button" class="btn-text" id="reset-rules-btn">Khôi phục mặc định</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- (3) Visual self-check list -->
+      <section class="panel zone-manual" aria-labelledby="heading-manual">
+        <div class="panel-header">
+          <h2 id="heading-manual" class="panel-title">3. Tự rà soát bằng mắt</h2>
+          <span class="panel-meta" id="manual-progress">0/5 mục</span>
+        </div>
+
+        <div class="field complaint-box">
+          <label for="prev-complaint">Lỗi lần trước (ghi chú góp ý của chủ quán)</label>
+          <textarea
+            id="prev-complaint"
+            placeholder="Ví dụ: Phụ đề nhỏ quá khó đọc, quên hiện tên quán ở đầu video..."
+          ></textarea>
+        </div>
+
+        <div class="manual-list" id="manual-list">
+          <label class="manual-item">
+            <input type="checkbox" id="chk-subtitles" data-check-id="subtitles" />
+            <span class="manual-text">
+              <span class="manual-title">Phụ đề đọc rõ trên màn hình điện thoại</span>
+              <span class="manual-hint">Cỡ chữ đủ lớn, tương phản tốt, không bị cắt mép.</span>
+            </span>
+          </label>
+
+          <label class="manual-item">
+            <input type="checkbox" id="chk-price" data-check-id="price" />
+            <span class="manual-text">
+              <span class="manual-title">Đúng giá 17.000đ/cái (nếu trong video có nhắc giá)</span>
+              <span class="manual-hint">Khớp giữa chữ hiển thị, phụ đề và lời đọc.</span>
+            </span>
+          </label>
+
+          <label class="manual-item">
+            <input type="checkbox" id="chk-shopName" data-check-id="shopName" />
+            <span class="manual-text">
+              <span class="manual-title">Có hiện tên quán "Bánh Giò Bà Thủy"</span>
+              <span class="manual-hint">Đúng chính tả tiếng Việt, dễ nhìn thấy.</span>
+            </span>
+          </label>
+
+          <label class="manual-item">
+            <input type="checkbox" id="chk-privacy" data-check-id="privacy" />
+            <span class="manual-text">
+              <span class="manual-title">Không lộ số điện thoại hoặc địa chỉ của khách hàng</span>
+              <span class="manual-hint">Kiểm tra hóa đơn, tin nhắn đặt hàng, túi giao hàng.</span>
+            </span>
+          </label>
+
+          <label class="manual-item">
+            <input type="checkbox" id="chk-noRepeatComplaint" data-check-id="noRepeatComplaint" />
+            <span class="manual-text">
+              <span class="manual-title">Không lặp lại lỗi lần trước của chủ quán</span>
+              <span class="manual-hint" id="complaint-echo">
+                Chưa nhập ghi chú "Lỗi lần trước" — xác nhận không lặp lỗi cũ.
+              </span>
+            </span>
+          </label>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <dialog class="zoom-dialog" id="zoom-dialog" aria-labelledby="zoom-title">
+      <div class="zoom-head">
+        <h3 class="zoom-title" id="zoom-title">Xem khung hình</h3>
+        <button type="button" class="btn-text" id="zoom-close-btn">Đóng</button>
+      </div>
+      <img class="zoom-img" id="zoom-img" alt="Khung hình phóng to" />
+    </dialog>
+
+    <!-- Pure deterministic checking & container-parsing logic (zero external deps) -->
+    <script id="checker-core">
+      (function (root) {
+        'use strict';
+
+        var DEFAULT_RULES = Object.freeze({
+          aspectRatio: '9:16',
+          minWidth: 1080,
+          minHeight: 1920,
+          minDuration: 8,
+          maxDuration: 60,
+          maxSizeMb: 100,
+          requireAudio: true,
+        });
+
+        var ALLOWED_ASPECTS = ['9:16', '4:5', '3:4', '1:1', '16:9', 'any'];
+
+        var VISUAL_ITEMS = Object.freeze([
+          { id: 'subtitles', shortLabel: 'Phụ đề rõ trên điện thoại' },
+          { id: 'price', shortLabel: 'Đúng giá 17.000đ/cái' },
+          { id: 'shopName', shortLabel: 'Hiện tên Bánh Giò Bà Thủy' },
+          { id: 'privacy', shortLabel: 'Không lộ SĐT/địa chỉ khách' },
+          { id: 'noRepeatComplaint', shortLabel: 'Không lặp lỗi lần trước' },
+        ]);
+
+        var KNOWN_RATIOS = [
+          { label: '9:16', value: 9 / 16 },
+          { label: '16:9', value: 16 / 9 },
+          { label: '4:5', value: 4 / 5 },
+          { label: '5:4', value: 5 / 4 },
+          { label: '3:4', value: 3 / 4 },
+          { label: '4:3', value: 4 / 3 },
+          { label: '1:1', value: 1 },
+          { label: '2:3', value: 2 / 3 },
+          { label: '3:2', value: 3 / 2 },
+          { label: '21:9', value: 21 / 9 },
+        ];
+
+        function gcd(a, b) {
+          var x = Math.abs(Math.round(a));
+          var y = Math.abs(Math.round(b));
+          while (y !== 0) {
+            var t = x % y;
+            x = y;
+            y = t;
+          }
+          return x || 1;
+        }
+
+        function sanitizeRules(raw) {
+          var src = raw && typeof raw === 'object' ? raw : {};
+          var aspectRatio =
+            ALLOWED_ASPECTS.indexOf(src.aspectRatio) !== -1
+              ? src.aspectRatio
+              : DEFAULT_RULES.aspectRatio;
+          var minWidth = toPositiveInt(src.minWidth, DEFAULT_RULES.minWidth, 1, 7680);
+          var minHeight = toPositiveInt(src.minHeight, DEFAULT_RULES.minHeight, 1, 7680);
+          var minDuration = toNumberInRange(src.minDuration, DEFAULT_RULES.minDuration, 0, 3600);
+          var maxDuration = toNumberInRange(src.maxDuration, DEFAULT_RULES.maxDuration, 1, 3600);
+          if (maxDuration < minDuration) {
+            maxDuration = minDuration;
+          }
+          var maxSizeMb = toNumberInRange(src.maxSizeMb, DEFAULT_RULES.maxSizeMb, 1, 5000);
+          var requireAudio =
+            typeof src.requireAudio === 'boolean'
+              ? src.requireAudio
+              : DEFAULT_RULES.requireAudio;
+
+          return {
+            aspectRatio: aspectRatio,
+            minWidth: minWidth,
+            minHeight: minHeight,
+            minDuration: minDuration,
+            maxDuration: maxDuration,
+            maxSizeMb: maxSizeMb,
+            requireAudio: requireAudio,
+          };
+        }
+
+        function toPositiveInt(val, fallback, min, max) {
+          var n = Number(val);
+          if (!Number.isFinite(n)) return fallback;
+          n = Math.round(n);
+          if (n < min) return min;
+          if (n > max) return max;
+          return n;
+        }
+
+        function toNumberInRange(val, fallback, min, max) {
+          var n = Number(val);
+          if (!Number.isFinite(n)) return fallback;
+          if (n < min) return min;
+          if (n > max) return max;
+          return n;
+        }
+
+        function computeAspectInfo(width, height) {
+          if (!width || !height || width <= 0 || height <= 0) {
+            return { ratio: 0, label: '0:0', isVertical: false };
+          }
+          var ratio = width / height;
+          var bestMatch = null;
+          var bestDiff = Infinity;
+          for (var i = 0; i < KNOWN_RATIOS.length; i++) {
+            var item = KNOWN_RATIOS[i];
+            var relDiff = Math.abs(ratio - item.value) / item.value;
+            if (relDiff <= 0.025 && relDiff < bestDiff) {
+              bestDiff = relDiff;
+              bestMatch = item.label;
+            }
+          }
+          var label = bestMatch;
+          if (!label) {
+            var d = gcd(width, height);
+            var rw = Math.round(width / d);
+            var rh = Math.round(height / d);
+            if (rw <= 32 && rh <= 32) {
+              label = rw + ':' + rh;
+            } else if (width < height) {
+              label = '1:' + (height / width).toFixed(2);
+            } else {
+              label = (width / height).toFixed(2) + ':1';
+            }
+          }
+          return {
+            ratio: ratio,
+            label: label,
+            isVertical: height > width,
+          };
+        }
+
+        function matchesTargetAspect(width, height, targetAspect) {
+          if (targetAspect === 'any') return true;
+          if (!width || !height) return false;
+          var parts = String(targetAspect).split(':');
+          if (parts.length !== 2) return true;
+          var tw = Number(parts[0]);
+          var th = Number(parts[1]);
+          if (!tw || !th) return true;
+          var targetRatio = tw / th;
+          var actualRatio = width / height;
+          return Math.abs(actualRatio - targetRatio) / targetRatio <= 0.03;
+        }
+
+        function formatDuration(seconds) {
+          if (!Number.isFinite(seconds) || seconds < 0) return '—';
+          return seconds.toFixed(1) + 's';
+        }
+
+        function formatTimestamp(seconds) {
+          if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+          var total = Math.floor(seconds);
+          var mins = Math.floor(total / 60);
+          var secs = total % 60;
+          return mins + ':' + (secs < 10 ? '0' + secs : String(secs));
+        }
+
+        function formatSizeMb(bytes) {
+          if (!Number.isFinite(bytes) || bytes < 0) return '—';
+          var mb = bytes / (1024 * 1024);
+          return (mb < 1 ? mb.toFixed(2) : mb.toFixed(1)) + ' MB';
+        }
+
+        function formatAudioLabel(hasAudio) {
+          if (hasAudio === true) return 'Có âm thanh';
+          if (hasAudio === false) return 'Không âm thanh';
+          return 'Chưa rõ âm thanh';
+        }
+
+        function aspectRuleText(aspectRatio) {
+          if (aspectRatio === 'any') return 'Không giới hạn';
+          if (aspectRatio === '9:16') return 'Dọc 9:16';
+          if (aspectRatio === '4:5' || aspectRatio === '3:4') return 'Dọc ' + aspectRatio;
+          if (aspectRatio === '1:1') return 'Vuông 1:1';
+          if (aspectRatio === '16:9') return 'Ngang 16:9';
+          return aspectRatio;
+        }
+
+        function evaluateInspection(videoMeta, rawRules, visualChecks) {
+          var rules = sanitizeRules(rawRules);
+          var checksMap = visualChecks && typeof visualChecks === 'object' ? visualChecks : {};
+
+          var hasVideo = Boolean(videoMeta && videoMeta.width > 0 && videoMeta.height > 0);
+          var aspectInfo = hasVideo
+            ? computeAspectInfo(videoMeta.width, videoMeta.height)
+            : { ratio: 0, label: '—', isVertical: false };
+          var sizeMb = hasVideo ? videoMeta.sizeBytes / (1024 * 1024) : 0;
+
+          var aspectOk = hasVideo
+            ? matchesTargetAspect(videoMeta.width, videoMeta.height, rules.aspectRatio)
+            : null;
+          var resolutionOk = hasVideo
+            ? videoMeta.width >= rules.minWidth && videoMeta.height >= rules.minHeight
+            : null;
+          var durationOk = hasVideo
+            ? Number.isFinite(videoMeta.duration) &&
+              videoMeta.duration >= rules.minDuration &&
+              videoMeta.duration <= rules.maxDuration
+            : null;
+          var sizeOk = hasVideo ? sizeMb < rules.maxSizeMb : null;
+          var audioOk = hasVideo ? !rules.requireAudio || videoMeta.hasAudio === true : null;
+
+          var autoChecks = [
+            {
+              id: 'aspect',
+              label: 'Tỷ lệ khung hình',
+              ruleText: aspectRuleText(rules.aspectRatio),
+              actualText: hasVideo ? aspectInfo.label : '—',
+              state: !hasVideo ? 'waiting' : aspectOk ? 'pass' : 'fail',
+              reason:
+                hasVideo && !aspectOk
+                  ? 'Tỷ lệ ' + aspectInfo.label + ' (cần ' + aspectRuleText(rules.aspectRatio) + ')'
+                  : null,
+            },
+            {
+              id: 'resolution',
+              label: 'Độ phân giải tối thiểu',
+              ruleText: 'Từ ' + rules.minWidth + '×' + rules.minHeight,
+              actualText: hasVideo ? videoMeta.width + '×' + videoMeta.height : '—',
+              state: !hasVideo ? 'waiting' : resolutionOk ? 'pass' : 'fail',
+              reason:
+                hasVideo && !resolutionOk
+                  ? 'Độ phân giải ' +
+                    videoMeta.width +
+                    '×' +
+                    videoMeta.height +
+                    ' (tối thiểu ' +
+                    rules.minWidth +
+                    '×' +
+                    rules.minHeight +
+                    ')'
+                  : null,
+            },
+            {
+              id: 'duration',
+              label: 'Thời lượng',
+              ruleText: rules.minDuration + '–' + rules.maxDuration + ' giây',
+              actualText: hasVideo ? formatDuration(videoMeta.duration) : '—',
+              state: !hasVideo ? 'waiting' : durationOk ? 'pass' : 'fail',
+              reason:
+                hasVideo && !durationOk
+                  ? 'Thời lượng ' +
+                    formatDuration(videoMeta.duration) +
+                    ' (cần ' +
+                    rules.minDuration +
+                    '–' +
+                    rules.maxDuration +
+                    's)'
+                  : null,
+            },
+            {
+              id: 'size',
+              label: 'Dung lượng tệp',
+              ruleText: 'Dưới ' + rules.maxSizeMb + ' MB',
+              actualText: hasVideo ? formatSizeMb(videoMeta.sizeBytes) : '—',
+              state: !hasVideo ? 'waiting' : sizeOk ? 'pass' : 'fail',
+              reason:
+                hasVideo && !sizeOk
+                  ? 'Dung lượng ' +
+                    formatSizeMb(videoMeta.sizeBytes) +
+                    ' (phải dưới ' +
+                    rules.maxSizeMb +
+                    ' MB)'
+                  : null,
+            },
+            {
+              id: 'audio',
+              label: 'Âm thanh',
+              ruleText: rules.requireAudio ? 'Phải có âm thanh' : 'Không bắt buộc',
+              actualText: hasVideo ? formatAudioLabel(videoMeta.hasAudio) : '—',
+              state: !hasVideo ? 'waiting' : audioOk ? 'pass' : 'fail',
+              reason:
+                hasVideo && !audioOk
+                  ? videoMeta.hasAudio === false
+                    ? 'Video không có âm thanh'
+                    : 'Chưa xác định được rãnh âm thanh'
+                  : null,
+            },
+          ];
+
+          var missingVisual = [];
+          var tickedCount = 0;
+          for (var i = 0; i < VISUAL_ITEMS.length; i++) {
+            var item = VISUAL_ITEMS[i];
+            if (checksMap[item.id] === true) {
+              tickedCount++;
+            } else {
+              missingVisual.push(item.shortLabel);
+            }
+          }
+
+          var reasons = [];
+          for (var j = 0; j < autoChecks.length; j++) {
+            if (autoChecks[j].reason) {
+              reasons.push(autoChecks[j].reason);
+            }
+          }
+          if (hasVideo && missingVisual.length > 0) {
+            reasons.push(
+              'Chưa tick ' +
+                missingVisual.length +
+                ' mục tự rà soát: ' +
+                missingVisual.join(', ')
+            );
+          }
+
+          var status = 'waiting';
+          if (hasVideo) {
+            status = reasons.length === 0 ? 'pass' : 'fail';
+          }
+
+          return {
+            status: status,
+            aspectInfo: aspectInfo,
+            autoChecks: autoChecks,
+            tickedCount: tickedCount,
+            totalVisual: VISUAL_ITEMS.length,
+            missingVisual: missingVisual,
+            reasons: reasons,
+          };
+        }
+
+        function buildCopyLine(videoMeta, evaluation) {
+          if (!videoMeta || !evaluation || evaluation.status === 'waiting') {
+            return 'KIỂM VIDEO · (chưa chọn tệp)';
+          }
+          var cleanName = String(videoMeta.fileName || 'video')
+            .replace(/[\r\n]+/g, ' ')
+            .trim();
+          var durationText = formatDuration(videoMeta.duration);
+          var aspectText = evaluation.aspectInfo ? evaluation.aspectInfo.label : '—';
+          var resolutionText = videoMeta.width + 'x' + videoMeta.height;
+          var audioText = formatAudioLabel(videoMeta.hasAudio);
+          var verdictText = evaluation.status === 'pass' ? 'ĐẠT' : 'CHƯA ĐẠT';
+          var reasonsText =
+            evaluation.status === 'pass'
+              ? 'Đủ tiêu chuẩn kỹ thuật và tự rà soát'
+              : evaluation.reasons.join('; ');
+
+          return [
+            'KIỂM VIDEO',
+            cleanName,
+            durationText,
+            aspectText,
+            resolutionText,
+            audioText,
+            verdictText,
+            reasonsText,
+          ].join(' · ');
+        }
+
+        /* ---- Pure Binary Container Parsers for reliable audio-track detection ---- */
+
+        function readUint32BE(bytes, offset) {
+          return (
+            ((bytes[offset] << 24) >>> 0) +
+            ((bytes[offset + 1] << 16) >>> 0) +
+            ((bytes[offset + 2] << 8) >>> 0) +
+            (bytes[offset + 3] >>> 0)
+          );
+        }
+
+        function readAscii4(bytes, offset) {
+          return String.fromCharCode(
+            bytes[offset],
+            bytes[offset + 1],
+            bytes[offset + 2],
+            bytes[offset + 3]
+          );
+        }
+
+        function parseMp4Boxes(bytes, start, end, result) {
+          var offset = start;
+          while (offset + 8 <= end) {
+            var size = readUint32BE(bytes, offset);
+            var type = readAscii4(bytes, offset + 4);
+            var headerSize = 8;
+
+            if (size === 1) {
+              if (offset + 16 > end) break;
+              var hi = readUint32BE(bytes, offset + 8);
+              var lo = readUint32BE(bytes, offset + 12);
+              size = hi * 4294967296 + lo;
+              headerSize = 16;
+            } else if (size === 0) {
+              size = end - offset;
+            }
+
+            if (size < headerSize || offset + size > end) {
+              break;
+            }
+
+            if (type === 'moov' || type === 'trak' || type === 'mdia') {
+              if (type === 'moov') result.foundMoov = true;
+              parseMp4Boxes(bytes, offset + headerSize, offset + size, result);
+            } else if (type === 'hdlr') {
+              // FullBox: 4 bytes version/flags + 4 bytes pre_defined + 4 bytes handler_type
+              if (offset + headerSize + 12 <= offset + size) {
+                var handler = readAscii4(bytes, offset + headerSize + 8);
+                if (handler === 'soun') result.hasAudio = true;
+                if (handler === 'vide') result.hasVideo = true;
+              }
+            }
+
+            offset += size;
+          }
+        }
+
+        function inspectMp4MoovBytes(bytes) {
+          if (!bytes || bytes.length < 8) return null;
+          var result = { foundMoov: false, hasAudio: false, hasVideo: false };
+          parseMp4Boxes(bytes, 0, bytes.length, result);
+          if (!result.foundMoov) return null;
+          return {
+            hasAudio: result.hasAudio,
+            hasVideo: result.hasVideo,
+            source: 'mp4-moov',
+          };
+        }
+
+        /* EBML / Matroska / WebM TrackType parser */
+        function readEbmlId(bytes, offset) {
+          if (offset >= bytes.length) return null;
+          var first = bytes[offset];
+          if (first === 0) return null;
+          var length = 1;
+          var mask = 0x80;
+          while (length <= 4 && (first & mask) === 0) {
+            mask >>= 1;
+            length++;
+          }
+          if (length > 4 || offset + length > bytes.length) return null;
+          var value = 0;
+          for (var i = 0; i < length; i++) {
+            value = value * 256 + bytes[offset + i];
+          }
+          return { value: value, length: length };
+        }
+
+        function readEbmlSize(bytes, offset) {
+          if (offset >= bytes.length) return null;
+          var first = bytes[offset];
+          if (first === 0) return null;
+          var length = 1;
+          var mask = 0x80;
+          while (length <= 8 && (first & mask) === 0) {
+            mask >>= 1;
+            length++;
+          }
+          if (length > 8 || offset + length > bytes.length) return null;
+          var firstVal = first & (mask - 1);
+          var isUnknown = firstVal === mask - 1;
+          var value = firstVal;
+          for (var i = 1; i < length; i++) {
+            if (bytes[offset + i] !== 0xff) isUnknown = false;
+            value = value * 256 + bytes[offset + i];
+          }
+          return { value: isUnknown ? -1 : value, length: length };
+        }
+
+        function parseEbmlTrackEntries(bytes, start, end, result) {
+          var offset = start;
+          while (offset < end) {
+            var idInfo = readEbmlId(bytes, offset);
+            if (!idInfo) break;
+            var sizeInfo = readEbmlSize(bytes, offset + idInfo.length);
+            if (!sizeInfo) break;
+            var dataStart = offset + idInfo.length + sizeInfo.length;
+            var dataEnd = sizeInfo.value < 0 ? end : Math.min(end, dataStart + sizeInfo.value);
+
+            if (idInfo.value === 0xae) {
+              // TrackEntry
+              parseEbmlTrackEntries(bytes, dataStart, dataEnd, result);
+            } else if (idInfo.value === 0x83 && dataEnd > dataStart) {
+              // TrackType: 1 = video, 2 = audio
+              var trackType = 0;
+              for (var i = dataStart; i < dataEnd; i++) {
+                trackType = trackType * 256 + bytes[i];
+              }
+              if (trackType === 1) result.hasVideo = true;
+              if (trackType === 2) result.hasAudio = true;
+            }
+
+            if (sizeInfo.value < 0) break;
+            offset = dataEnd;
+          }
+        }
+
+        function inspectWebmHeaderBytes(bytes) {
+          if (!bytes || bytes.length < 16) return null;
+          // Check EBML header magic 0x1A 0x45 0xDF 0xA3
+          if (
+            bytes[0] !== 0x1a ||
+            bytes[1] !== 0x45 ||
+            bytes[2] !== 0xdf ||
+            bytes[3] !== 0xa3
+          ) {
+            return null;
+          }
+          var offset = 0;
+          var limit = bytes.length;
+          var result = { foundTracks: false, hasAudio: false, hasVideo: false };
+
+          while (offset < limit) {
+            var idInfo = readEbmlId(bytes, offset);
+            if (!idInfo) break;
+            var sizeInfo = readEbmlSize(bytes, offset + idInfo.length);
+            if (!sizeInfo) break;
+            var dataStart = offset + idInfo.length + sizeInfo.length;
+
+            if (idInfo.value === 0x18538067) {
+              // Segment: descend inside Segment
+              var segEnd = sizeInfo.value < 0 ? limit : Math.min(limit, dataStart + sizeInfo.value);
+              var segOff = dataStart;
+              while (segOff < segEnd) {
+                var childId = readEbmlId(bytes, segOff);
+                if (!childId) break;
+                var childSize = readEbmlSize(bytes, segOff + childId.length);
+                if (!childSize) break;
+                var childStart = segOff + childId.length + childSize.length;
+                var childEnd =
+                  childSize.value < 0 ? segEnd : Math.min(segEnd, childStart + childSize.value);
+
+                if (childId.value === 0x1654ae6b) {
+                  // Tracks element
+                  result.foundTracks = true;
+                  parseEbmlTrackEntries(bytes, childStart, childEnd, result);
+                  break;
+                }
+                if (childId.value === 0x1f43b675) {
+                  // Reached Cluster without seeing Tracks
+                  break;
+                }
+                if (childSize.value < 0) break;
+                segOff = childEnd;
+              }
+              break;
+            }
+
+            if (sizeInfo.value < 0) break;
+            offset = dataStart + sizeInfo.value;
+          }
+
+          if (!result.foundTracks) return null;
+          return {
+            hasAudio: result.hasAudio,
+            hasVideo: result.hasVideo,
+            source: 'webm-tracks',
+          };
+        }
+
+        root.VideoCheckerCore = {
+          DEFAULT_RULES: DEFAULT_RULES,
+          VISUAL_ITEMS: VISUAL_ITEMS,
+          sanitizeRules: sanitizeRules,
+          computeAspectInfo: computeAspectInfo,
+          matchesTargetAspect: matchesTargetAspect,
+          formatDuration: formatDuration,
+          formatTimestamp: formatTimestamp,
+          formatSizeMb: formatSizeMb,
+          formatAudioLabel: formatAudioLabel,
+          evaluateInspection: evaluateInspection,
+          buildCopyLine: buildCopyLine,
+          inspectMp4MoovBytes: inspectMp4MoovBytes,
+          inspectWebmHeaderBytes: inspectWebmHeaderBytes,
+          readUint32BE: readUint32BE,
+          readAscii4: readAscii4,
+        };
+      })(typeof globalThis !== 'undefined' ? globalThis : window);
+    </script>
+
+    <!-- Self-contained browser application script -->
+    <script id="checker-app">
+      (function () {
+        'use strict';
+
+        var Core = window.VideoCheckerCore;
+        var STORAGE_RULES_KEY = 'ban_kiem_video_rules_v1';
+        var STORAGE_COMPLAINT_KEY = 'ban_kiem_video_prev_complaint_v1';
+
+        var state = {
+          rules: loadRules(),
+          prevComplaint: loadPrevComplaint(),
+          visualChecks: createEmptyVisualChecks(),
+          videoMeta: null,
+          objectUrl: null,
+          inspectionSeq: 0,
+        };
+
+        var el = {
+          tapZone: document.getElementById('tap-zone'),
+          fileInput: document.getElementById('video-input'),
+          tapHeading: document.getElementById('tap-heading'),
+          fileBadge: document.getElementById('file-badge'),
+          statusLine: document.getElementById('status-line'),
+          specsEmpty: document.getElementById('specs-empty'),
+          specsContent: document.getElementById('specs-content'),
+          metaDuration: document.getElementById('meta-duration'),
+          metaResolution: document.getElementById('meta-resolution'),
+          metaAspect: document.getElementById('meta-aspect'),
+          metaSize: document.getElementById('meta-size'),
+          metaAudio: document.getElementById('meta-audio'),
+          metaFilename: document.getElementById('meta-filename'),
+          thumbFirstBtn: document.getElementById('thumb-first-btn'),
+          thumbFirstImg: document.getElementById('thumb-first-img'),
+          thumbFirstLabel: document.getElementById('thumb-first-label'),
+          thumbMidBtn: document.getElementById('thumb-mid-btn'),
+          thumbMidImg: document.getElementById('thumb-mid-img'),
+          thumbMidLabel: document.getElementById('thumb-mid-label'),
+          previewDisclosure: document.getElementById('preview-disclosure'),
+          previewVideo: document.getElementById('preview-video'),
+          autoCheckList: document.getElementById('auto-check-list'),
+          toggleRulesBtn: document.getElementById('toggle-rules-btn'),
+          rulesEditor: document.getElementById('rules-editor'),
+          ruleAspect: document.getElementById('rule-aspect'),
+          ruleMinWidth: document.getElementById('rule-min-width'),
+          ruleMinHeight: document.getElementById('rule-min-height'),
+          ruleMinDuration: document.getElementById('rule-min-duration'),
+          ruleMaxDuration: document.getElementById('rule-max-duration'),
+          ruleMaxSize: document.getElementById('rule-max-size'),
+          ruleRequireAudio: document.getElementById('rule-require-audio'),
+          resetRulesBtn: document.getElementById('reset-rules-btn'),
+          prevComplaint: document.getElementById('prev-complaint'),
+          complaintEcho: document.getElementById('complaint-echo'),
+          manualProgress: document.getElementById('manual-progress'),
+          manualList: document.getElementById('manual-list'),
+          verdictPanel: document.getElementById('verdict-panel'),
+          verdictIcon: document.getElementById('verdict-icon'),
+          verdictLabel: document.getElementById('verdict-label'),
+          verdictSub: document.getElementById('verdict-sub'),
+          verdictReasons: document.getElementById('verdict-reasons'),
+          copyPreview: document.getElementById('copy-preview'),
+          copyBtn: document.getElementById('copy-btn'),
+          copyFeedback: document.getElementById('copy-feedback'),
+          zoomDialog: document.getElementById('zoom-dialog'),
+          zoomTitle: document.getElementById('zoom-title'),
+          zoomImg: document.getElementById('zoom-img'),
+          zoomCloseBtn: document.getElementById('zoom-close-btn'),
+        };
+
+        var copyTimer = null;
+
+        function createEmptyVisualChecks() {
+          var map = {};
+          for (var i = 0; i < Core.VISUAL_ITEMS.length; i++) {
+            map[Core.VISUAL_ITEMS[i].id] = false;
+          }
+          return map;
+        }
+
+        function loadRules() {
+          try {
+            var raw = localStorage.getItem(STORAGE_RULES_KEY);
+            if (!raw) return Core.sanitizeRules(Core.DEFAULT_RULES);
+            return Core.sanitizeRules(JSON.parse(raw));
+          } catch (_e) {
+            return Core.sanitizeRules(Core.DEFAULT_RULES);
+          }
+        }
+
+        function saveRules(rules) {
+          try {
+            localStorage.setItem(STORAGE_RULES_KEY, JSON.stringify(rules));
+          } catch (_e) {
+            // Storage unavailable (private mode); continue in-memory
+          }
+        }
+
+        function loadPrevComplaint() {
+          try {
+            return localStorage.getItem(STORAGE_COMPLAINT_KEY) || '';
+          } catch (_e) {
+            return '';
+          }
+        }
+
+        function savePrevComplaint(text) {
+          try {
+            localStorage.setItem(STORAGE_COMPLAINT_KEY, text);
+          } catch (_e) {
+            // Ignore storage errors
+          }
+        }
+
+        function setStatus(tone, text) {
+          el.statusLine.setAttribute('data-tone', tone);
+          el.statusLine.textContent = text;
+        }
+
+        function syncRulesInputs() {
+          el.ruleAspect.value = state.rules.aspectRatio;
+          el.ruleMinWidth.value = String(state.rules.minWidth);
+          el.ruleMinHeight.value = String(state.rules.minHeight);
+          el.ruleMinDuration.value = String(state.rules.minDuration);
+          el.ruleMaxDuration.value = String(state.rules.maxDuration);
+          el.ruleMaxSize.value = String(state.rules.maxSizeMb);
+          el.ruleRequireAudio.checked = state.rules.requireAudio;
+        }
+
+        function syncManualInputs() {
+          var boxes = el.manualList.querySelectorAll('input[type="checkbox"][data-check-id]');
+          for (var i = 0; i < boxes.length; i++) {
+            var id = boxes[i].getAttribute('data-check-id');
+            boxes[i].checked = Boolean(state.visualChecks[id]);
+          }
+        }
+
+        function syncComplaintEcho() {
+          var trimmed = state.prevComplaint.trim();
+          el.complaintEcho.textContent = '';
+          if (trimmed) {
+            var prefix = document.createTextNode('Đối chiếu lỗi cũ: ');
+            var quote = document.createElement('span');
+            quote.className = 'manual-complaint-quote';
+            quote.textContent = '“' + trimmed + '”';
+            el.complaintEcho.appendChild(prefix);
+            el.complaintEcho.appendChild(quote);
+          } else {
+            el.complaintEcho.textContent =
+              'Chưa nhập ghi chú "Lỗi lần trước" — xác nhận không lặp lỗi cũ.';
+          }
+        }
+
+        function render() {
+          var evalResult = Core.evaluateInspection(
+            state.videoMeta,
+            state.rules,
+            state.visualChecks
+          );
+
+          // Render automatic checks list
+          el.autoCheckList.textContent = '';
+          for (var i = 0; i < evalResult.autoChecks.length; i++) {
+            var item = evalResult.autoChecks[i];
+            var li = document.createElement('li');
+            li.className = 'check-row';
+
+            var left = document.createElement('div');
+            left.className = 'check-main';
+            var nameDiv = document.createElement('div');
+            nameDiv.className = 'check-name';
+            nameDiv.textContent = item.label;
+            var ruleDiv = document.createElement('div');
+            ruleDiv.className = 'check-rule';
+            ruleDiv.textContent = 'Chuẩn: ' + item.ruleText;
+            left.appendChild(nameDiv);
+            left.appendChild(ruleDiv);
+
+            var right = document.createElement('div');
+            right.className = 'check-right';
+            var actualSpan = document.createElement('span');
+            actualSpan.className = 'check-actual';
+            actualSpan.textContent = item.actualText;
+            var stateSpan = document.createElement('span');
+            stateSpan.className = 'check-state';
+            stateSpan.setAttribute('data-state', item.state);
+            stateSpan.textContent =
+              item.state === 'pass' ? 'Đạt' : item.state === 'fail' ? 'Chưa đạt' : 'Chờ tệp';
+            right.appendChild(actualSpan);
+            right.appendChild(stateSpan);
+
+            li.appendChild(left);
+            li.appendChild(right);
+            el.autoCheckList.appendChild(li);
+          }
+
+          // Manual progress
+          el.manualProgress.textContent =
+            evalResult.tickedCount + '/' + evalResult.totalVisual + ' mục';
+
+          // Verdict card
+          el.verdictPanel.setAttribute('data-verdict', evalResult.status);
+          el.verdictReasons.textContent = '';
+
+          if (evalResult.status === 'waiting') {
+            el.verdictIcon.innerHTML =
+              '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path>';
+            el.verdictLabel.textContent = 'CHỜ CHỌN VIDEO';
+            el.verdictSub.textContent =
+              'Chọn tệp video ở mục 1 và tick đủ 5 mục tự rà soát ở mục 3 để ra kết quả cuối cùng.';
+            el.verdictReasons.classList.add('hidden');
+            el.copyBtn.disabled = true;
+          } else if (evalResult.status === 'pass') {
+            el.verdictIcon.innerHTML =
+              '<circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.4 2.4 4.8-5.4"></path>';
+            el.verdictLabel.textContent = 'ĐẠT';
+            el.verdictSub.textContent =
+              'Video đạt toàn bộ tiêu chuẩn kỹ thuật và đã tick đủ 5/5 mục tự rà soát. Sẵn sàng nộp cho chủ quán.';
+            el.verdictReasons.classList.add('hidden');
+            el.copyBtn.disabled = false;
+          } else {
+            el.verdictIcon.innerHTML =
+              '<circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path>';
+            el.verdictLabel.textContent = 'CHƯA ĐẠT';
+            el.verdictSub.textContent =
+              'Cần xử lý các điểm sau trước khi gửi video cho chủ quán:';
+            for (var r = 0; r < evalResult.reasons.length; r++) {
+              var rLi = document.createElement('li');
+              rLi.textContent = evalResult.reasons[r];
+              el.verdictReasons.appendChild(rLi);
+            }
+            el.verdictReasons.classList.remove('hidden');
+            el.copyBtn.disabled = false;
+          }
+
+          var copyLine = Core.buildCopyLine(state.videoMeta, evalResult);
+          el.copyPreview.textContent = copyLine;
+        }
+
+        /* ---- Container Audio Inspection (reads only metadata slices, never full video) ---- */
+
+        async function readSliceBytes(file, start, length) {
+          var end = Math.min(file.size, start + length);
+          if (start >= end) return new Uint8Array(0);
+          var buf = await file.slice(start, end).arrayBuffer();
+          return new Uint8Array(buf);
+        }
+
+        async function inspectMp4FileAudio(file) {
+          var offset = 0;
+          var steps = 0;
+          var foundFtypOrMoov = false;
+
+          while (offset + 8 <= file.size && steps < 128) {
+            steps++;
+            var header = await readSliceBytes(file, offset, 16);
+            if (header.length < 8) break;
+
+            var size = Core.readUint32BE(header, 0);
+            var type = Core.readAscii4(header, 4);
+            var headerSize = 8;
+
+            if (size === 1) {
+              if (header.length < 16) break;
+              var hi = Core.readUint32BE(header, 8);
+              var lo = Core.readUint32BE(header, 12);
+              size = hi * 4294967296 + lo;
+              headerSize = 16;
+            } else if (size === 0) {
+              size = file.size - offset;
+            }
+
+            if (size < headerSize || offset + size > file.size) break;
+
+            if (type === 'ftyp' || type === 'moov' || type === 'mdat' || type === 'free') {
+              foundFtypOrMoov = true;
+            }
+
+            if (type === 'moov') {
+              // Guard against absurdly huge malformed moov atoms (16 MB cap)
+              if (size > 16 * 1024 * 1024) return null;
+              var moovBytes = await readSliceBytes(file, offset, size);
+              return Core.inspectMp4MoovBytes(moovBytes);
+            }
+
+            offset += size;
+          }
+
+          return foundFtypOrMoov ? null : null;
+        }
+
+        async function inspectContainerAudio(file) {
+          try {
+            var head = await readSliceBytes(file, 0, Math.min(file.size, 32));
+            if (head.length < 12) return null;
+
+            // Check EBML / WebM / MKV signature
+            if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
+              var webmHead = await readSliceBytes(file, 0, Math.min(file.size, 512 * 1024));
+              return Core.inspectWebmHeaderBytes(webmHead);
+            }
+
+            // Check ISOBMFF (MP4 / MOV / M4V)
+            var boxType = Core.readAscii4(head, 4);
+            if (
+              boxType === 'ftyp' ||
+              boxType === 'moov' ||
+              boxType === 'mdat' ||
+              boxType === 'free' ||
+              boxType === 'wide' ||
+              boxType === 'skip'
+            ) {
+              return await inspectMp4FileAudio(file);
+            }
+          } catch (_e) {
+            return null;
+          }
+          return null;
+        }
+
+        /* ---- Browser Video Decoding & Frame Capture ---- */
+
+        function waitForEvent(target, eventName, timeoutMs) {
+          return new Promise(function (resolve, reject) {
+            var timer = setTimeout(function () {
+              cleanup();
+              reject(new Error('timeout:' + eventName));
+            }, timeoutMs);
+
+            function onEvent() {
+              cleanup();
+              resolve();
+            }
+
+            function onError() {
+              cleanup();
+              reject(new Error('media-error'));
+            }
+
+            function cleanup() {
+              clearTimeout(timer);
+              target.removeEventListener(eventName, onEvent);
+              target.removeEventListener('error', onError);
+            }
+
+            target.addEventListener(eventName, onEvent, { once: true });
+            target.addEventListener('error', onError, { once: true });
+          });
+        }
+
+        function waitAnimationFrames(count) {
+          return new Promise(function (resolve) {
+            var remaining = count;
+            function step() {
+              remaining--;
+              if (remaining <= 0) resolve();
+              else requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+          });
+        }
+
+        async function resolveFiniteDuration(video) {
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            return video.duration;
+          }
+          // Handle WebM streams without duration header by seeking to end
+          try {
+            var p = new Promise(function (resolve) {
+              var done = false;
+              var timer = setTimeout(function () {
+                if (!done) {
+                  done = true;
+                  resolve(video.duration);
+                }
+              }, 2000);
+              function onUpdate() {
+                if (!done && Number.isFinite(video.duration)) {
+                  done = true;
+                  clearTimeout(timer);
+                  video.removeEventListener('timeupdate', onUpdate);
+                  video.removeEventListener('durationchange', onUpdate);
+                  resolve(video.duration);
+                }
+              }
+              video.addEventListener('timeupdate', onUpdate);
+              video.addEventListener('durationchange', onUpdate);
+            });
+            video.currentTime = 1e101;
+            var dur = await p;
+            video.currentTime = 0;
+            try {
+              await waitForEvent(video, 'seeked', 1500);
+            } catch (_e) {
+              // Proceed even if seek back to 0 didn't fire
+            }
+            return Number.isFinite(dur) ? dur : 0;
+          } catch (_e) {
+            return Number.isFinite(video.duration) ? video.duration : 0;
+          }
+        }
+
+        async function seekAndCapture(video, targetTime) {
+          if (video.readyState < 2) {
+            try {
+              await waitForEvent(video, 'loadeddata', 4000);
+            } catch (_e) {
+              // Continue and try seeking
+            }
+          }
+
+          var clamped = Math.max(0, targetTime);
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            clamped = Math.min(clamped, Math.max(0, video.duration - 0.02));
+          }
+
+          if (Math.abs(video.currentTime - clamped) > 0.02) {
+            var seekPromise = waitForEvent(video, 'seeked', 4000);
+            video.currentTime = clamped;
+            try {
+              await seekPromise;
+            } catch (_e) {
+              // Continue with best available frame
+            }
+          }
+
+          await waitAnimationFrames(2);
+
+          var vw = video.videoWidth;
+          var vh = video.videoHeight;
+          var maxEdge = 480;
+          var scale = Math.min(1, maxEdge / Math.max(vw, vh));
+          var cw = Math.max(1, Math.round(vw * scale));
+          var ch = Math.max(1, Math.round(vh * scale));
+
+          var canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, cw, ch);
+          return canvas.toDataURL('image/jpeg', 0.86);
+        }
+
+        async function detectBrowserAudioFallback(video) {
+          if (typeof video.mozHasAudio === 'boolean') {
+            return video.mozHasAudio;
+          }
+          if (video.audioTracks && typeof video.audioTracks.length === 'number') {
+            return video.audioTracks.length > 0;
+          }
+          if (typeof video.webkitAudioDecodedByteCount === 'number') {
+            if (video.webkitAudioDecodedByteCount > 0) return true;
+            try {
+              video.muted = true;
+              video.currentTime = 0;
+              await video.play();
+              await new Promise(function (resolve) {
+                setTimeout(resolve, 260);
+              });
+              video.pause();
+              return video.webkitAudioDecodedByteCount > 0;
+            } catch (_e) {
+              try {
+                video.pause();
+              } catch (_e2) {}
+              return null;
+            }
+          }
+          return null;
+        }
+
+        async function handleFileSelected(file) {
+          if (!file) return;
+
+          var seq = ++state.inspectionSeq;
+          setStatus('loading', 'Đang đọc thông số và chụp khung hình từ "' + file.name + '"...');
+          el.fileBadge.textContent = 'Đang đọc...';
+          el.copyFeedback.textContent = '';
+
+          // Reset visual self-check boxes for every newly selected video
+          state.visualChecks = createEmptyVisualChecks();
+          syncManualInputs();
+
+          // Revoke previous object URL so old video is freed immediately
+          if (state.objectUrl) {
+            URL.revokeObjectURL(state.objectUrl);
+            state.objectUrl = null;
+          }
+          el.previewVideo.removeAttribute('src');
+          el.previewVideo.load();
+          el.previewDisclosure.open = false;
+
+          var objectUrl = URL.createObjectURL(file);
+          var probe = document.createElement('video');
+          probe.preload = 'auto';
+          probe.muted = true;
+          probe.playsInline = true;
+          probe.setAttribute('playsinline', '');
+          probe.src = objectUrl;
+
+          try {
+            var containerPromise = inspectContainerAudio(file);
+            await waitForEvent(probe, 'loadedmetadata', 12000);
+
+            if (seq !== state.inspectionSeq) {
+              URL.revokeObjectURL(objectUrl);
+              return;
+            }
+
+            var width = probe.videoWidth;
+            var height = probe.videoHeight;
+            if (!width || !height) {
+              throw new Error('no-video-track');
+            }
+
+            var duration = await resolveFiniteDuration(probe);
+            var firstTime = 0;
+            var midTime = duration > 0 ? duration / 2 : 0;
+
+            var firstFrameUrl = await seekAndCapture(probe, firstTime);
+            var midFrameUrl = await seekAndCapture(probe, midTime);
+
+            var containerInfo = await containerPromise;
+            var hasAudio = null;
+            if (containerInfo && typeof containerInfo.hasAudio === 'boolean') {
+              hasAudio = containerInfo.hasAudio;
+            } else {
+              hasAudio = await detectBrowserAudioFallback(probe);
+            }
+
+            if (seq !== state.inspectionSeq) {
+              URL.revokeObjectURL(objectUrl);
+              return;
+            }
+
+            // Release probe element references
+            probe.pause();
+            probe.removeAttribute('src');
+            probe.load();
+
+            state.objectUrl = objectUrl;
+            state.videoMeta = {
+              fileName: file.name,
+              sizeBytes: file.size,
+              duration: duration,
+              width: width,
+              height: height,
+              hasAudio: hasAudio,
+              firstTime: firstTime,
+              midTime: midTime,
+              firstFrameUrl: firstFrameUrl,
+              midFrameUrl: midFrameUrl,
+            };
+
+            // Update specs & thumbnails UI
+            var aspectInfo = Core.computeAspectInfo(width, height);
+            el.specsEmpty.classList.add('hidden');
+            el.specsContent.classList.remove('hidden');
+
+            el.metaDuration.textContent = Core.formatDuration(duration);
+            el.metaResolution.textContent = width + '×' + height;
+            el.metaAspect.textContent = aspectInfo.label;
+            el.metaSize.textContent = Core.formatSizeMb(file.size);
+            el.metaAudio.textContent = Core.formatAudioLabel(hasAudio);
+            el.metaFilename.textContent = file.name;
+            el.metaFilename.title = file.name;
+
+            el.thumbFirstImg.src = firstFrameUrl;
+            el.thumbFirstLabel.textContent = 'Khung đầu · ' + Core.formatTimestamp(firstTime);
+            el.thumbMidImg.src = midFrameUrl;
+            el.thumbMidLabel.textContent = 'Khung giữa · ' + Core.formatTimestamp(midTime);
+
+            el.previewVideo.src = objectUrl;
+            el.tapHeading.textContent = 'Chạm để chọn video khác';
+            el.fileBadge.textContent = Core.formatSizeMb(file.size);
+
+            setStatus(
+              'ok',
+              'Đã đọc xong "' +
+                file.name +
+                '" (' +
+                Core.formatSizeMb(file.size) +
+                '). Video chỉ nằm tạm trong trình duyệt.'
+            );
+
+            render();
+          } catch (err) {
+            URL.revokeObjectURL(objectUrl);
+            if (seq !== state.inspectionSeq) return;
+
+            state.videoMeta = null;
+            el.specsEmpty.classList.remove('hidden');
+            el.specsContent.classList.add('hidden');
+            el.fileBadge.textContent = 'Lỗi đọc tệp';
+            el.tapHeading.textContent = 'Chạm để chọn video hoặc kéo thả vào đây';
+
+            var msg =
+              err && err.message === 'no-video-track'
+                ? 'Tệp không có hình ảnh hoặc trình duyệt không hỗ trợ codec video này.'
+                : 'Không đọc được tệp "' +
+                  file.name +
+                  '". Hãy chọn tệp video hợp lệ (MP4, MOV hoặc WebM).';
+            setStatus('error', msg);
+            render();
+          }
+        }
+
+        /* ---- Clipboard copy with synchronous fallback ---- */
+
+        async function copyReportLine() {
+          var text = el.copyPreview.textContent || '';
+          if (!text || !state.videoMeta) return;
+
+          var copied = false;
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+              await navigator.clipboard.writeText(text);
+              copied = true;
+            } catch (_e) {
+              copied = false;
+            }
+          }
+
+          if (!copied) {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = text;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.top = '-9999px';
+              document.body.appendChild(ta);
+              ta.select();
+              copied = document.execCommand('copy');
+              document.body.removeChild(ta);
+            } catch (_e2) {
+              copied = false;
+            }
+          }
+
+          if (copyTimer) clearTimeout(copyTimer);
+          if (copied) {
+            el.copyFeedback.textContent = 'Đã chép 1 dòng kết quả!';
+          } else {
+            el.copyFeedback.textContent = 'Trình duyệt chặn tự chép — hãy bôi đen dòng trên để chép.';
+            try {
+              var range = document.createRange();
+              range.selectNodeContents(el.copyPreview);
+              var sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            } catch (_e3) {}
+          }
+          copyTimer = setTimeout(function () {
+            el.copyFeedback.textContent = '';
+          }, 3000);
+        }
+
+        /* ---- Event Wiring ---- */
+
+        el.fileInput.addEventListener('click', function () {
+          // Reset value before picker opens so re-selecting the exact same file fires change
+          el.fileInput.value = '';
+        });
+
+        el.fileInput.addEventListener('change', function (e) {
+          var files = e.target.files;
+          if (files && files.length > 0) {
+            handleFileSelected(files[0]);
+          }
+        });
+
+        el.tapZone.addEventListener('dragenter', function () {
+          el.tapZone.classList.add('is-dragover');
+        });
+        el.tapZone.addEventListener('dragover', function () {
+          el.tapZone.classList.add('is-dragover');
+        });
+        el.tapZone.addEventListener('dragleave', function (e) {
+          if (!el.tapZone.contains(e.relatedTarget)) {
+            el.tapZone.classList.remove('is-dragover');
+          }
+        });
+        el.tapZone.addEventListener('drop', function () {
+          el.tapZone.classList.remove('is-dragover');
+        });
+
+        // Rules editor toggle & live updates
+        el.toggleRulesBtn.addEventListener('click', function () {
+          var isHidden = el.rulesEditor.classList.toggle('hidden');
+          el.toggleRulesBtn.setAttribute('aria-expanded', String(!isHidden));
+          el.toggleRulesBtn.textContent = isHidden ? 'Sửa quy chuẩn' : 'Ẩn quy chuẩn';
+        });
+
+        function handleRuleInputChange() {
+          state.rules = Core.sanitizeRules({
+            aspectRatio: el.ruleAspect.value,
+            minWidth: el.ruleMinWidth.value,
+            minHeight: el.ruleMinHeight.value,
+            minDuration: el.ruleMinDuration.value,
+            maxDuration: el.ruleMaxDuration.value,
+            maxSizeMb: el.ruleMaxSize.value,
+            requireAudio: el.ruleRequireAudio.checked,
+          });
+          saveRules(state.rules);
+          render();
+        }
+
+        var ruleControls = [
+          el.ruleAspect,
+          el.ruleMinWidth,
+          el.ruleMinHeight,
+          el.ruleMinDuration,
+          el.ruleMaxDuration,
+          el.ruleMaxSize,
+          el.ruleRequireAudio,
+        ];
+        for (var i = 0; i < ruleControls.length; i++) {
+          ruleControls[i].addEventListener('change', handleRuleInputChange);
+          ruleControls[i].addEventListener('input', handleRuleInputChange);
+        }
+
+        el.resetRulesBtn.addEventListener('click', function () {
+          state.rules = Core.sanitizeRules(Core.DEFAULT_RULES);
+          saveRules(state.rules);
+          syncRulesInputs();
+          render();
+        });
+
+        // Visual self-check list
+        el.manualList.addEventListener('change', function (e) {
+          var target = e.target;
+          if (!target || target.type !== 'checkbox') return;
+          var id = target.getAttribute('data-check-id');
+          if (!id) return;
+          state.visualChecks[id] = target.checked;
+          render();
+        });
+
+        el.prevComplaint.addEventListener('input', function () {
+          state.prevComplaint = el.prevComplaint.value;
+          savePrevComplaint(state.prevComplaint);
+          syncComplaintEcho();
+        });
+
+        // Copy button
+        el.copyBtn.addEventListener('click', copyReportLine);
+
+        // Thumbnail zoom modal
+        function openZoom(title, imgSrc) {
+          if (!imgSrc) return;
+          el.zoomTitle.textContent = title;
+          el.zoomImg.src = imgSrc;
+          if (typeof el.zoomDialog.showModal === 'function') {
+            el.zoomDialog.showModal();
+          }
+        }
+
+        el.thumbFirstBtn.addEventListener('click', function () {
+          if (state.videoMeta) {
+            openZoom(el.thumbFirstLabel.textContent, state.videoMeta.firstFrameUrl);
+          }
+        });
+        el.thumbMidBtn.addEventListener('click', function () {
+          if (state.videoMeta) {
+            openZoom(el.thumbMidLabel.textContent, state.videoMeta.midFrameUrl);
+          }
+        });
+        el.zoomCloseBtn.addEventListener('click', function () {
+          el.zoomDialog.close();
+        });
+        el.zoomDialog.addEventListener('click', function (e) {
+          if (e.target === el.zoomDialog) el.zoomDialog.close();
+        });
+
+        // Clean up temporary blob URL on page unload
+        window.addEventListener('beforeunload', function () {
+          if (state.objectUrl) {
+            URL.revokeObjectURL(state.objectUrl);
+          }
+        });
+
+        // Initial render
+        syncRulesInputs();
+        el.prevComplaint.value = state.prevComplaint;
+        syncComplaintEcho();
+        syncManualInputs();
+        render();
+      })();
+    </script>
+  </body>
+</html>
